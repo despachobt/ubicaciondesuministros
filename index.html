@@ -513,16 +513,21 @@ body.modo-oscuro-mapa .cruce-integrado-box .cruce-mini {
   color: #b7c3d3 !important;
 }
 body.modo-oscuro-mapa .form-control,
-body.modo-oscuro-mapa .form-select {
-  background: #0b1220;
+body.modo-oscuro-mapa .form-select,
+body.modo-oscuro-mapa #sidebar .form-control,
+body.modo-oscuro-mapa #sidebar .form-select {
+  background-color: #0b1220;
   color: #f8fafc;
   border-color: #475569;
+  box-shadow: none;
 }
 body.modo-oscuro-mapa .form-control::placeholder {
   color: #9fb0c3;
 }
 body.modo-oscuro-mapa .form-control:focus,
-body.modo-oscuro-mapa .form-select:focus {
+body.modo-oscuro-mapa .form-select:focus,
+body.modo-oscuro-mapa #sidebar .form-control:focus,
+body.modo-oscuro-mapa #sidebar .form-select:focus {
   border-color: #38bdf8;
   box-shadow: 0 0 0 3px rgba(56, 189, 248, .16);
 }
@@ -531,7 +536,8 @@ body.modo-oscuro-mapa #sidebar #resultadoSED,
 body.modo-oscuro-mapa #sidebar #resultadoCoord {
   background: rgba(6, 78, 59, .36);
   border-color: rgba(52, 211, 153, .42);
-  color: #dcfce7;
+  color: #dcfce7 !important;
+  box-shadow: none;
 }
 body.modo-oscuro-mapa #sidebar .list-group-item {
   background: #0b1220;
@@ -546,8 +552,33 @@ body.modo-oscuro-mapa .badge.text-bg-light {
   background: #1e293b !important;
   color: #e5edf8 !important;
 }
-body.modo-oscuro-mapa .leaflet-tile-pane {
-  filter: brightness(.88) contrast(1.12) saturate(.92);
+body.modo-oscuro-mapa {
+  color-scheme: dark;
+}
+body.modo-oscuro-mapa #map {
+  background: #161e2a;
+}
+body.modo-oscuro-mapa .leaflet-tooltip,
+body.modo-oscuro-mapa .leaflet-popup-content-wrapper,
+body.modo-oscuro-mapa .leaflet-popup-tip {
+  background: #162438;
+  color: #f1f5f9;
+}
+body.modo-oscuro-mapa .leaflet-tooltip {
+  border-color: #46617d;
+}
+body.modo-oscuro-mapa .leaflet-tooltip-top::before { border-top-color: #162438; }
+body.modo-oscuro-mapa .leaflet-tooltip-bottom::before { border-bottom-color: #162438; }
+body.modo-oscuro-mapa .leaflet-tooltip-left::before { border-left-color: #162438; }
+body.modo-oscuro-mapa .leaflet-tooltip-right::before { border-right-color: #162438; }
+body.modo-oscuro-mapa .leaflet-popup-content a,
+body.modo-oscuro-mapa .leaflet-control-attribution a,
+body.modo-oscuro-mapa .leaflet-popup-close-button,
+body.modo-oscuro-mapa .list-group-item .text-primary {
+  color: #91caff !important;
+}
+body.modo-oscuro-mapa #sidebar .contratista-alimentador {
+  color: #bbd4e7;
 }
 body.modo-oscuro-mapa .leaflet-control-zoom a,
 body.modo-oscuro-mapa .leaflet-control-attribution {
@@ -924,7 +955,7 @@ body.modo-oscuro-mapa .cruce-all-status { color: #dbeafe; }
     </div>
   </div>
 
-  <button id="btnModoOscuroMapa" class="btn btn-dark btn-sm w-100 mb-2">
+  <button id="btnModoOscuroMapa" aria-pressed="false" class="btn btn-dark btn-sm w-100 mb-2">
     Modo oscuro
   </button>
 
@@ -1623,6 +1654,8 @@ btnTecnicos.addEventListener("click", async () => {
 if (btnModoOscuroMapa) {
   btnModoOscuroMapa.addEventListener("click", () => {
     modoOscuroMapa = !modoOscuroMapa;
+    document.documentElement.setAttribute("data-bs-theme", modoOscuroMapa ? "dark" : "light");
+    btnModoOscuroMapa.setAttribute("aria-pressed", String(modoOscuroMapa));
     if (modoOscuroMapa) {
       map.removeLayer(capaMapaClaro);
       capaMapaOscuro.addTo(map);
@@ -1856,545 +1889,84 @@ if (searchBox) {
 // ============================
 const coloresContratistas = {
   "DOMINION": "#8e44ad",
-  "COBRA": "#5D4037",
-  "LARI": "#27ae60",
+  "COBRA": "#9b522b",
+  "LARI": "#187447",
+  "ALFACO": "#245fad",
   "PA": "#f39c12",
   "INMEL": "#c0392b"
 };
 
 // ============================
-// ⚡ RESPONSABILIDAD POR ALIMENTADOR
-// Fuente: hoja RESPONSABLE del Excel Zona de Responsabilidad
-// Se busca por prefijo: MA-16 -> MA- -> PA, O-xx -> O- -> DOMINION, etc.
-// ============================
-const responsabilidadPorPrefijoAlim = {
-  "N-": {
-    "alimentador": "ANCON",
-    "prefijo": "N-",
-    "contratista": "COBRA"
-  },
-  "AD-": {
-    "alimentador": "ANDAHUASI",
-    "prefijo": "AD-",
-    "contratista": "INMEL"
-  },
-  "AR-": {
-    "alimentador": "ARICA",
-    "prefijo": "AR-",
-    "contratista": "INMEL"
-  },
-  "AU-": {
-    "alimentador": "AUCALLAMA",
-    "prefijo": "AU-",
-    "contratista": "INMEL"
-  },
-  "BA-": {
-    "alimentador": "BARRANCA",
-    "prefijo": "BA-",
-    "contratista": "INMEL"
-  },
-  "K-": {
-    "alimentador": "BARSI",
-    "prefijo": "K-",
-    "contratista": "DOMINION"
-  },
-  "CT-": {
-    "alimentador": "CANTA",
-    "prefijo": "CT-",
-    "contratista": "COBRA"
-  },
-  "CG-": {
-    "alimentador": "CTO_GRANDE",
-    "prefijo": "CG-",
-    "contratista": "LARI"
-  },
-  "CV-": {
-    "alimentador": "CAUDIVILLA",
-    "prefijo": "CV-",
-    "contratista": "COBRA"
-  },
-  "CY-": {
-    "alimentador": "CHANCAY",
-    "prefijo": "CY-",
-    "contratista": "INMEL"
-  },
-  "CH-": {
-    "alimentador": "CHAVARRIA",
-    "prefijo": "CH-",
-    "contratista": "COBRA"
-  },
-  "CN-": {
-    "alimentador": "CHILLON",
-    "prefijo": "CN-",
-    "contratista": "COBRA"
-  },
-  "CS-": {
-    "alimentador": "COMAS",
-    "prefijo": "CS-",
-    "contratista": "COBRA"
-  },
-  "CU-": {
-    "alimentador": "CUSCO",
-    "prefijo": "CU-",
-    "contratista": "PA"
-  },
-  "FA-": {
-    "alimentador": "FILADELFIA",
-    "prefijo": "FA-",
-    "contratista": "DOMINION"
-  },
-  "AC-": {
-    "alimentador": "HOYOS ACOS",
-    "prefijo": "AC-",
-    "contratista": "INMEL"
-  },
-  "H-": {
-    "alimentador": "HUACHO / HUAURA",
-    "prefijo": "H-",
-    "contratista": "INMEL"
-  },
-  "HY-": {
-    "alimentador": "HUANDOY",
-    "prefijo": "HY-",
-    "contratista": "COBRA"
-  },
-  "HL-": {
-    "alimentador": "HUARAL",
-    "prefijo": "HL-",
-    "contratista": "INMEL"
-  },
-  "NZ-": {
-    "alimentador": "HUARANGAL",
-    "prefijo": "NZ-",
-    "contratista": "COBRA"
-  },
-  "ID-": {
-    "alimentador": "INDUSTRIAL",
-    "prefijo": "ID-",
-    "contratista": "DOMINION"
-  },
-  "I-": {
-    "alimentador": "INFANTAS",
-    "prefijo": "I-",
-    "contratista": "COBRA"
-  },
-  "IE-": {
-    "alimentador": "IZAGUIRRE",
-    "prefijo": "IE-",
-    "contratista": "LARI"
-  },
-  "J-": {
-    "alimentador": "JICAMARCA",
-    "prefijo": "J-",
-    "contratista": "LARI"
-  },
-  "JG-": {
-    "alimentador": "JOSE GRANDA",
-    "prefijo": "JG-",
-    "contratista": "LARI"
-  },
-  "MS-": {
-    "alimentador": "MALVINAS",
-    "prefijo": "MS-",
-    "contratista": "PA"
-  },
-  "MA-": {
-    "alimentador": "MARANGA",
-    "prefijo": "MA-",
-    "contratista": "DOMINION"
-  },
-  "MI-": {
-    "alimentador": "MARIATEGUI",
-    "prefijo": "MI-",
-    "contratista": "LARI"
-  },
-  "MM-": {
-    "alimentador": "MED.MUNDO",
-    "prefijo": "MM-",
-    "contratista": "INMEL"
-  },
-  "MR-": {
-    "alimentador": "MIRADOR",
-    "prefijo": "MR-",
-    "contratista": "LARI"
-  },
-  "M-": {
-    "alimentador": "MIRONES",
-    "prefijo": "M-",
-    "contratista": "PA"
-  },
-  "NJ-": {
-    "alimentador": "NARANJAL",
-    "prefijo": "NJ-",
-    "contratista": "LARI"
-  },
-  "NV-": {
-    "alimentador": "NAVA",
-    "prefijo": "NV-",
-    "contratista": "INMEL"
-  },
-  "O-": {
-    "alimentador": "OQUENDO",
-    "prefijo": "O-",
-    "contratista": "DOMINION"
-  },
-  "PA-": {
-    "alimentador": "PANDO",
-    "prefijo": "PA-",
-    "contratista": "PA"
-  },
-  "Q-": {
-    "alimentador": "PERSHING",
-    "prefijo": "Q-",
-    "contratista": "PA"
-  },
-  "PP-": {
-    "alimentador": "PT-PIEDRA",
-    "prefijo": "PP-",
-    "contratista": "COBRA"
-  },
-  "RP-": {
-    "alimentador": "RAVIRA",
-    "prefijo": "RP-",
-    "contratista": "INMEL"
-  },
-  "SL-": {
-    "alimentador": "SANTA LEONOR",
-    "prefijo": "SL-",
-    "contratista": "INMEL"
-  },
-  "F-": {
-    "alimentador": "STA-MARINA",
-    "prefijo": "F-",
-    "contratista": "DOMINION"
-  },
-  "P-": {
-    "alimentador": "STA.ROSA_A",
-    "prefijo": "P-",
-    "contratista": "LARI"
-  },
-  "SU-": {
-    "alimentador": "SUPE",
-    "prefijo": "SU-",
-    "contratista": "INMEL"
-  },
-  "T-": {
-    "alimentador": "TACNA",
-    "prefijo": "T-",
-    "contratista": "PA"
-  },
-  "TV-": {
-    "alimentador": "T-VALLE",
-    "prefijo": "TV-",
-    "contratista": "DOMINION"
-  },
-  "U-": {
-    "alimentador": "UNI",
-    "prefijo": "U-",
-    "contratista": "LARI"
-  },
-  "V-": {
-    "alimentador": "VENTANILLA",
-    "prefijo": "V-",
-    "contratista": "COBRA"
-  },
-  "W-": {
-    "alimentador": "ZAPALLAL",
-    "prefijo": "W-",
-    "contratista": "COBRA"
-  },
-  "Z-": {
-    "alimentador": "ZARATE",
-    "prefijo": "Z-",
-    "contratista": "LARI"
-  }
+// Cobertura por alimentador vigente según la tabla del 09/12/2026.
+const coberturaAlimentadores = {
+  INMEL: [
+    ["AD", "ANDAHUASI"], ["AR", "ARICA"], ["AU", "AUCALLAMA"], ["BA", "BARRANCA"],
+    ["CY", "CHANCAY"], ["AC", "HOYOS-ACOS"], ["H", "HUACHO"], ["HL", "HUARAL"],
+    ["MM", "MEDIO MUNDO"], ["NV", "NAVA"], ["RP", "RAVIRA"], ["SU", "SUPE"]
+  ],
+  ALFACO: [
+    ["N", "ANCÓN"], ["CT", "CANTA"], ["CV", "CAUDIVILLA"], ["CN", "CHILLÓN"],
+    ["CS", "COMAS"], ["NZ", "HUARANGAL"], ["I", "INFANTAS"], ["PP", "PTE. PIEDRA"],
+    ["V", "VENTANILLA"], ["W", "ZAPALLAL"]
+  ],
+  LARI: [
+    ["CG", "CANTO GRANDE"], ["CH", "CHAVARRÍA"], ["HY", "HUANDOY"], ["IE", "IZAGUIRRE"],
+    ["J", "JICAMARCA"], ["JG", "JOSÉ GRANDA"], ["MI", "MARIÁTEGUI"], ["MR", "MIRADOR"],
+    ["NJ", "NARANJAL"], ["P", "SANTA ROSA"], ["U", "UNI"], ["Z", "ZÁRATE"]
+  ],
+  COBRA: [
+    ["K", "BARSI"], ["CU", "CUSCO"], ["FA", "FILADELFIA"], ["ID", "INDUSTRIAL"],
+    ["MS", "MALVINAS"], ["MA", "MARANGA"], ["M", "MIRONES"], ["O", "OQUENDO"],
+    ["PA", "PANDO"], ["Q", "PERSHING"], ["F", "SANTA MARINA"], ["T", "TACNA"],
+    ["TV", "TOMA VALLE"]
+  ]
 };
-
-const responsabilidadPorNombreAlim = {
-  "ANCON": {
-    "alimentador": "ANCON",
-    "prefijo": "N-",
-    "contratista": "COBRA"
-  },
-  "ANDAHUASI": {
-    "alimentador": "ANDAHUASI",
-    "prefijo": "AD-",
-    "contratista": "INMEL"
-  },
-  "ARICA": {
-    "alimentador": "ARICA",
-    "prefijo": "AR-",
-    "contratista": "INMEL"
-  },
-  "AUCALLAMA": {
-    "alimentador": "AUCALLAMA",
-    "prefijo": "AU-",
-    "contratista": "INMEL"
-  },
-  "BARRANCA": {
-    "alimentador": "BARRANCA",
-    "prefijo": "BA-",
-    "contratista": "INMEL"
-  },
-  "BARSI": {
-    "alimentador": "BARSI",
-    "prefijo": "K-",
-    "contratista": "DOMINION"
-  },
-  "CANTA": {
-    "alimentador": "CANTA",
-    "prefijo": "CT-",
-    "contratista": "COBRA"
-  },
-  "CTO_GRANDE": {
-    "alimentador": "CTO_GRANDE",
-    "prefijo": "CG-",
-    "contratista": "LARI"
-  },
-  "CAUDIVILLA": {
-    "alimentador": "CAUDIVILLA",
-    "prefijo": "CV-",
-    "contratista": "COBRA"
-  },
-  "CHANCAY": {
-    "alimentador": "CHANCAY",
-    "prefijo": "CY-",
-    "contratista": "INMEL"
-  },
-  "CHAVARRIA": {
-    "alimentador": "CHAVARRIA",
-    "prefijo": "CH-",
-    "contratista": "COBRA"
-  },
-  "CHILLON": {
-    "alimentador": "CHILLON",
-    "prefijo": "CN-",
-    "contratista": "COBRA"
-  },
-  "COMAS": {
-    "alimentador": "COMAS",
-    "prefijo": "CS-",
-    "contratista": "COBRA"
-  },
-  "CUSCO": {
-    "alimentador": "CUSCO",
-    "prefijo": "CU-",
-    "contratista": "PA"
-  },
-  "FILADELFIA": {
-    "alimentador": "FILADELFIA",
-    "prefijo": "FA-",
-    "contratista": "DOMINION"
-  },
-  "HOYOS ACOS": {
-    "alimentador": "HOYOS ACOS",
-    "prefijo": "AC-",
-    "contratista": "INMEL"
-  },
-  "HUACHO": {
-    "alimentador": "HUACHO",
-    "prefijo": "H-",
-    "contratista": "INMEL"
-  },
-  "HUANDOY": {
-    "alimentador": "HUANDOY",
-    "prefijo": "HY-",
-    "contratista": "COBRA"
-  },
-  "HUARAL": {
-    "alimentador": "HUARAL",
-    "prefijo": "HL-",
-    "contratista": "INMEL"
-  },
-  "HUARANGAL": {
-    "alimentador": "HUARANGAL",
-    "prefijo": "NZ-",
-    "contratista": "COBRA"
-  },
-  "HUAURA": {
-    "alimentador": "HUAURA",
-    "prefijo": "H-",
-    "contratista": "INMEL"
-  },
-  "HUINCO 1": {
-    "alimentador": "HUINCO 1",
-    "prefijo": "",
-    "contratista": "DOMINION"
-  },
-  "HUINCO 2": {
-    "alimentador": "HUINCO 2",
-    "prefijo": "",
-    "contratista": "DOMINION"
-  },
-  "INDUSTRIAL": {
-    "alimentador": "INDUSTRIAL",
-    "prefijo": "ID-",
-    "contratista": "DOMINION"
-  },
-  "INFANTAS": {
-    "alimentador": "INFANTAS",
-    "prefijo": "I-",
-    "contratista": "COBRA"
-  },
-  "IZAGUIRRE": {
-    "alimentador": "IZAGUIRRE",
-    "prefijo": "IE-",
-    "contratista": "LARI"
-  },
-  "JICAMARCA": {
-    "alimentador": "JICAMARCA",
-    "prefijo": "J-",
-    "contratista": "LARI"
-  },
-  "JOSE GRANDA": {
-    "alimentador": "JOSE GRANDA",
-    "prefijo": "JG-",
-    "contratista": "LARI"
-  },
-  "MALVINAS": {
-    "alimentador": "MALVINAS",
-    "prefijo": "MS-",
-    "contratista": "PA"
-  },
-  "MARANGA": {
-    "alimentador": "MARANGA",
-    "prefijo": "MA-",
-    "contratista": "DOMINION"
-  },
-  "MARIATEGUI": {
-    "alimentador": "MARIATEGUI",
-    "prefijo": "MI-",
-    "contratista": "LARI"
-  },
-  "MED.MUNDO": {
-    "alimentador": "MED.MUNDO",
-    "prefijo": "MM-",
-    "contratista": "INMEL"
-  },
-  "MIRADOR": {
-    "alimentador": "MIRADOR",
-    "prefijo": "MR-",
-    "contratista": "LARI"
-  },
-  "MIRONES": {
-    "alimentador": "MIRONES",
-    "prefijo": "M-",
-    "contratista": "PA"
-  },
-  "NARANJAL": {
-    "alimentador": "NARANJAL",
-    "prefijo": "NJ-",
-    "contratista": "LARI"
-  },
-  "NAVA": {
-    "alimentador": "NAVA",
-    "prefijo": "NV-",
-    "contratista": "INMEL"
-  },
-  "OQUENDO": {
-    "alimentador": "OQUENDO",
-    "prefijo": "O-",
-    "contratista": "DOMINION"
-  },
-  "PANDO": {
-    "alimentador": "PANDO",
-    "prefijo": "PA-",
-    "contratista": "PA"
-  },
-  "PERSHING": {
-    "alimentador": "PERSHING",
-    "prefijo": "Q-",
-    "contratista": "PA"
-  },
-  "PT-PIEDRA": {
-    "alimentador": "PT-PIEDRA",
-    "prefijo": "PP-",
-    "contratista": "COBRA"
-  },
-  "RAVIRA": {
-    "alimentador": "RAVIRA",
-    "prefijo": "RP-",
-    "contratista": "INMEL"
-  },
-  "SANTA LEONOR": {
-    "alimentador": "SANTA LEONOR",
-    "prefijo": "SL-",
-    "contratista": "INMEL"
-  },
-  "STA-MARINA": {
-    "alimentador": "STA-MARINA",
-    "prefijo": "F-",
-    "contratista": "DOMINION"
-  },
-  "STA.ROSA_A": {
-    "alimentador": "STA.ROSA_A",
-    "prefijo": "P-",
-    "contratista": "LARI"
-  },
-  "SUPE": {
-    "alimentador": "SUPE",
-    "prefijo": "SU-",
-    "contratista": "INMEL"
-  },
-  "TACNA": {
-    "alimentador": "TACNA",
-    "prefijo": "T-",
-    "contratista": "PA"
-  },
-  "T-VALLE": {
-    "alimentador": "T-VALLE",
-    "prefijo": "TV-",
-    "contratista": "DOMINION"
-  },
-  "UNI": {
-    "alimentador": "UNI",
-    "prefijo": "U-",
-    "contratista": "LARI"
-  },
-  "VENTANILLA": {
-    "alimentador": "VENTANILLA",
-    "prefijo": "V-",
-    "contratista": "COBRA"
-  },
-  "ZAPALLAL": {
-    "alimentador": "ZAPALLAL",
-    "prefijo": "W-",
-    "contratista": "COBRA"
-  },
-  "ZARATE": {
-    "alimentador": "ZARATE",
-    "prefijo": "Z-",
-    "contratista": "LARI"
-  }
-};
-
-const prefijosResponsabilidadAlim = Object.keys(responsabilidadPorPrefijoAlim)
-  .sort((a, b) => b.length - a.length);
 
 function normalizarAlim(valor) {
-  return (valor || "")
-    .toString()
-    .trim()
-    .toUpperCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+  return String(valor ?? "").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function claveNombreAlim(valor) {
+  return normalizarAlim(valor).replace(/[^A-Z0-9]/g, "");
+}
+
+const responsabilidadPorPrefijoAlim = new Map();
+const responsabilidadPorNombreAlim = new Map();
+for (const [contratista, alimentadores] of Object.entries(coberturaAlimentadores)) {
+  for (const [codigo, alimentador] of alimentadores) {
+    const responsabilidad = { alimentador, prefijo: codigo + "-", contratista };
+    responsabilidadPorPrefijoAlim.set(codigo, responsabilidad);
+    responsabilidadPorNombreAlim.set(claveNombreAlim(alimentador), responsabilidad);
+  }
+}
+const aliasAlimentadores = {
+  "CTO GRANDE": "CG", "CAUDEVILLA": "CV", "MED MUNDO": "MM",
+  "PT PIEDRA": "PP", "PUENTE PIEDRA": "PP", "STA ROSA A": "P", "STA ROSA": "P",
+  "STA MARINA": "F", "T VALLE": "TV", "TOMAS VALLE": "TV"
+};
+for (const [alias, codigo] of Object.entries(aliasAlimentadores)) {
+  responsabilidadPorNombreAlim.set(claveNombreAlim(alias), responsabilidadPorPrefijoAlim.get(codigo));
+}
+
+// Compatibilidad con nombres históricos que no figuran en la tabla nueva.
+const santaLeonor = { alimentador: "SANTA LEONOR", prefijo: "SL-", contratista: "INMEL" };
+responsabilidadPorPrefijoAlim.set("SL", santaLeonor);
+for (const responsabilidad of [
+  santaLeonor,
+  { alimentador: "HUAURA", prefijo: "H-", contratista: "INMEL" },
+  { alimentador: "HUINCO 1", prefijo: "", contratista: "DOMINION" },
+  { alimentador: "HUINCO 2", prefijo: "", contratista: "DOMINION" }
+]) {
+  responsabilidadPorNombreAlim.set(claveNombreAlim(responsabilidad.alimentador), responsabilidad);
 }
 
 function obtenerResponsabilidadAlim(alim, nombreSed = "") {
   const texto = normalizarAlim(alim);
-
-  for (const prefijo of prefijosResponsabilidadAlim) {
-    if (texto.startsWith(prefijo)) {
-      return responsabilidadPorPrefijoAlim[prefijo];
-    }
-  }
-
-  const sed = normalizarAlim(nombreSed);
-  if (sed && responsabilidadPorNombreAlim[sed]) {
-    return responsabilidadPorNombreAlim[sed];
-  }
-
-  return null;
+  const codigo = texto.match(/^([A-Z]+)(?=\s*[-–—\d]|$)/)?.[1];
+  return responsabilidadPorPrefijoAlim.get(codigo)
+    || responsabilidadPorNombreAlim.get(claveNombreAlim(alim))
+    || responsabilidadPorNombreAlim.get(claveNombreAlim(nombreSed))
+    || null;
 }
 
 function colorPorContratista(contratista) {
@@ -2416,7 +1988,7 @@ function htmlResponsabilidadAlim(alim, nombreSed = "") {
   const color = colorPorContratista(resp.contratista);
   return `
     <span class="badge rounded-pill" style="background:${color}; color:white;">👷 ${resp.contratista}</span>
-    <span class="small text-muted">${resp.alimentador || ""} ${resp.prefijo ? "(" + resp.prefijo + ")" : ""}</span>
+    <span class="small contratista-alimentador">${resp.alimentador || ""} ${resp.prefijo ? "(" + resp.prefijo + ")" : ""}</span>
   `;
 }
 
@@ -3593,6 +3165,7 @@ function normalizarContratistaResumen(valor) {
   const t = cruceKeyNorm(valor).toUpperCase();
   if (!t) return "SIN ASIGNAR";
   if (t.includes("DOM") || t.includes("DOMINION")) return "DOMINION";
+  if (t.includes("ALF")) return "ALFACO";
   if (t.includes("COB") || t.includes("COBRA")) return "COBRA";
   if (t.includes("LAR") || t.includes("LARI")) return "LARI";
   if (t === "PA" || t.includes("PAP") || t.includes("P A") || t.includes("P.A")) return "PA";
@@ -3601,33 +3174,10 @@ function normalizarContratistaResumen(valor) {
   return t || "SIN ASIGNAR";
 }
 
-function normalizarClaveSet(valor) {
-  return cruceKeyNorm(valor).toUpperCase().replace(/\s+/g, " ");
-}
-
-const contratistaPorSetResponsabilidad = {
-  "ANCON":"COBRA", "ANDAHUASI":"INMEL", "ARICA":"INMEL", "AUCALLAMA":"INMEL", "BARRANCA":"INMEL",
-  "BARSI":"DOMINION", "CANTA":"COBRA", "CTO GRANDE":"LARI", "CANTO GRANDE":"LARI", "CAUDIVILLA":"COBRA", "CAUDEVILLA":"COBRA",
-  "CHANCAY":"INMEL", "CHAVARRIA":"COBRA", "CHILLON":"COBRA", "COMAS":"COBRA", "CUSCO":"PA",
-  "FILADELFIA":"DOMINION", "HOYOS ACOS":"INMEL", "HUACHO":"INMEL", "HUAURA":"INMEL", "HUANDOY":"COBRA",
-  "HUARAL":"INMEL", "HUARANGAL":"COBRA", "HUINCO 1":"DOMINION", "HUINCO 2":"DOMINION", "INDUSTRIAL":"DOMINION",
-  "INFANTAS":"COBRA", "IZAGUIRRE":"LARI", "JICAMARCA":"LARI", "JOSE GRANDA":"LARI", "MALVINAS":"PA",
-  "MARANGA":"DOMINION", "MARIATEGUI":"LARI", "MED MUNDO":"INMEL", "MED.MUNDO":"INMEL", "MEDIO MUNDO":"INMEL",
-  "MIRADOR":"LARI", "MIRONES":"PA", "NARANJAL":"LARI", "NAVA":"INMEL", "OQUENDO":"DOMINION",
-  "PANDO":"PA", "PERSHING":"PA", "PT PIEDRA":"COBRA", "PT-PIEDRA":"COBRA", "RAVIRA":"INMEL",
-  "SANTA LEONOR":"INMEL", "STA MARINA":"DOMINION", "STA-MARINA":"DOMINION", "STA ROSA A":"LARI", "STA.ROSA A":"LARI", "STA.ROSA_A":"LARI",
-  "SUPE":"INMEL", "TACNA":"PA", "T VALLE":"DOMINION", "T-VALLE":"DOMINION", "UNI":"LARI", "VENTANILLA":"COBRA",
-  "ZAPALLAL":"COBRA", "ZARATE":"LARI"
-};
-
-function contratistaPorSet(valor) {
-  const k = normalizarClaveSet(valor);
-  return contratistaPorSetResponsabilidad[k] || "";
-}
-
 function contratistaPorPtoResponsable(ptoResponsable) {
   const t = cruceKeyNorm(ptoResponsable).toUpperCase();
   if (!t) return "";
+  if (t.includes("EBTALF") || t.includes("ALFACO")) return "ALFACO";
   if (t.includes("EBTLAR") || t.includes("LARI") || t.includes("LAR")) return "LARI";
   if (t.includes("EBTINM") || t.includes("INMEL") || t.includes("INM")) return "INMEL";
   if (t.includes("EBTCOB") || t.includes("COBRA") || t.includes("COB")) return "COBRA";
@@ -3640,14 +3190,8 @@ function resolverContratistaPorSet(setValor, alimentador, ptoResponsable, contra
   const porPtoResponsable = contratistaPorPtoResponsable(ptoResponsable);
   if (priorizarPtoResponsable && porPtoResponsable) return porPtoResponsable;
 
-  const porSet = contratistaPorSet(setValor);
-  if (porSet) return porSet;
-
-  const porNombreExistente = nombreContratistaPorAlim(setValor, setValor);
-  if (porNombreExistente && porNombreExistente !== "SIN ASIGNAR") return normalizarContratistaResumen(porNombreExistente);
-
-  const porAlim = nombreContratistaPorAlim(alimentador, setValor);
-  if (porAlim && porAlim !== "SIN ASIGNAR") return normalizarContratistaResumen(porAlim);
+  const cobertura = obtenerResponsabilidadAlim(alimentador, setValor);
+  if (cobertura) return cobertura.contratista;
 
   return normalizarContratistaResumen(contratistaTicket || porPtoResponsable || ptoResponsable || "");
 }
@@ -3681,7 +3225,7 @@ function cruceFechaDiaEtiqueta(valor) {
 }
 
 function sumarMatrizResumen(rows, rowKeyFn, colKeyFn, rowOrderBase = []) {
-  const colBase = ["INMEL", "PA", "COBRA", "DOMINION", "LARI"];
+  const colBase = ["INMEL", "ALFACO", "LARI", "COBRA"];
   const rowKeys = [];
   const rowSeen = new Set();
   rowOrderBase.forEach(x => { if (x && !rowSeen.has(x)) { rowSeen.add(x); rowKeys.push(x); } });
@@ -4534,7 +4078,7 @@ function normalizarEdicionInicial(){DATA.forEach(function(x,i){if(x.__idx==null)
 function aplicarCambiosLocales(){try{const raw=localStorage.getItem(DASHBOARD_STORAGE_KEY);if(!raw)return;const cambios=JSON.parse(raw)||{};DATA.forEach(function(x){const c=cambios[x.ticket];if(!c)return;Object.assign(x,c);});}catch(e){}}
 function recalcOdmManual(x){if((x.odm||"").trim()){if(!x.estadoOdm)x.estadoOdm="MANUAL";x.cruceOdm=x.manualEditado==="SI"?"ODM MANUAL":"CON ODM";x.odmActiva="SI";x.asignadoOdm="SI";}else{x.estadoOdm="";x.cruceOdm="SIN REGISTRO FSM";x.odmActiva="NO";x.asignadoOdm="NO";}}
 const TIPOS_EVENTO_EDITABLES=["SUMINISTRO","CONEXIONES","FALLA EN RED"];
-const CONTRATISTAS_EDITABLES=["INMEL","DOMINION","COBRA","PA","LARI","SIN ASIGNAR"];
+const CONTRATISTAS_EDITABLES=["INMEL","ALFACO","LARI","COBRA","PA","DOMINION","SIN ASIGNAR"];
 const ESTADOS_TICKET_EDITABLES=["Escalado Activo","Escalado Asignado","Asignado","Activo","Pendiente","CERRADO"];
 function opcionesTipoEvento(valor){return TIPOS_EVENTO_EDITABLES.map(function(t){return "<option value='"+t+"'"+((valor||"")===t?" selected":"")+">"+t+"</option>";}).join("");}
 function opcionesContratista(valor){return CONTRATISTAS_EDITABLES.map(function(t){return "<option value='"+t+"'"+((valor||"")===t?" selected":"")+">"+t+"</option>";}).join("");}
@@ -4686,7 +4230,7 @@ function descargarDashboardActualizado(guardarLocal){
 function renderCharts(){
  const rangoLabels=RANGOS.slice(0,6).map(function(x){return x.label;});
  const contratistaSel=document.getElementById("fContratista").value;
- const coloresContra={"LARI":"#facc15","PA":"#dc2626","DOMINION":"#2563eb","COBRA":"#7c4a21","INMEL":"#f97316","SIN ASIGNAR":"#64748b"};
+ const coloresContra={"ALFACO":"#245fad","LARI":"#facc15","PA":"#dc2626","DOMINION":"#2563eb","COBRA":"#7c4a21","INMEL":"#f97316","SIN ASIGNAR":"#64748b"};
  if(!contratistaSel){
   const totalContraNuevo=countBy(vista,"contratista");
   const contrasNuevo=Object.entries(totalContraNuevo).sort(function(a,b){return b[1]-a[1];}).map(function(x){return x[0];});
@@ -4915,6 +4459,7 @@ async function mostrarAtenciones(clienteID) {
 
 // Actualizar mapa / marcador principal
 function actualizarMapa(lat,lon,encontrado){
+  const alimCd = mapaClientes[encontrado.cliente] || "No disponible";
   if(marker) map.removeLayer(marker);
   guardarUltimoPuntoGoogle(lat, lon, `Cliente ${encontrado.cliente || ""}`.trim());
   guardarReferenciaSed(lat, lon, `Cliente ${encontrado.cliente || ""}`.trim());
@@ -4924,7 +4469,8 @@ function actualizarMapa(lat,lon,encontrado){
   }).addTo(map);
 
   marker.bindTooltip(
-    `Cliente: ${encontrado.cliente}<br>UT: ${encontrado.ut}`
+    `Cliente: ${escapeHtml(encontrado.cliente)}<br>ALIM CD: ${escapeHtml(alimCd)}<br>
+    Contratista: <b>${escapeHtml(nombreContratistaPorAlim(alimCd))}</b><br>UT: ${escapeHtml(encontrado.ut)}`
   ).openTooltip();
 
   // 📏 COMPARAR DISTANCIA
