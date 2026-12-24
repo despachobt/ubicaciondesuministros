@@ -32,7 +32,45 @@
     overflow: hidden;
     box-shadow: none;
   }
-  #map { flex: 1; }
+  #map { flex: 1; position: relative; min-width: 0; }
+  .control-activos-mapa {
+    position: absolute;
+    z-index: 800;
+    top: 10px;
+    left: 56px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 9px;
+    width: max-content;
+    max-width: calc(100% - 64px);
+    padding: 6px;
+    border: 1px solid #598dcb;
+    border-radius: 9px;
+    background: #102c50;
+    color: #eff6ff;
+    box-shadow: 0 3px 12px #081a3554;
+    font: 12px/1.2 system-ui, sans-serif;
+  }
+  .control-activos-mapa button {
+    padding: 4px 8px;
+    min-height: 27px;
+    border: 1px solid #6593c6;
+    border-radius: 5px;
+    background: #184576;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .control-activos-mapa button:first-child { background: #1760a8; }
+  .control-activos-mapa button[aria-pressed="true"] { background: #205848; border-color: #69af9a; }
+  .control-activos-mapa button:hover:not(:disabled) { filter: brightness(1.18); }
+  .control-activos-mapa button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .control-activos-mapa button:disabled { opacity: .65; }
+  .control-activos-mapa small { display: block; color: #c6dcf8; font-size: 10px; }
+  .control-activos-mapa time { font-weight: 700; white-space: nowrap; }
+  .control-activos-mapa [role="status"] { color: #c6dcf8; font-size: 11px; }
   .fade-in { animation: fadeIn 0.5s ease-in-out; }
   @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
   .toggle-btn {
@@ -1085,7 +1123,14 @@ body.modo-oscuro-mapa .cruce-all-status { color: #dbeafe; }
 </button>
   <ul id="listaAtenciones" class="list-group"></ul>
 </div>
-<div id="map"></div>
+<div id="map">
+  <div id="controlActivosMapa" class="control-activos-mapa" role="group" aria-label="Tickets activos en el mapa">
+    <button id="btnActivosMapa" type="button" aria-pressed="false" disabled>Mostrar activos</button>
+    <div><small>Último corte</small><time id="fechaCorteActivosMapa" title="Hora de Lima">Sin datos</time></div>
+    <button id="btnActualizarCorteMapa" type="button" title="Consultar el último corte de GitHub">↻ Actualizar</button>
+    <span id="estadoCorteActivosMapa" role="status"></span>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -1281,6 +1326,15 @@ const btnToggleAtencionesActivas = document.getElementById("btnToggleAtencionesA
 const btnVerAntiguosActivos = document.getElementById("btnVerAntiguosActivos");
 const filtroAtencionesActivas = document.getElementById("filtroAtencionesActivas");
 const estadoJsonActivosOnline = document.getElementById("estadoJsonActivosOnline");
+const controlActivosMapa = document.getElementById("controlActivosMapa");
+const btnActivosMapa = document.getElementById("btnActivosMapa");
+const btnActualizarCorteMapa = document.getElementById("btnActualizarCorteMapa");
+const fechaCorteActivosMapa = document.getElementById("fechaCorteActivosMapa");
+const estadoCorteActivosMapa = document.getElementById("estadoCorteActivosMapa");
+const rutaActivosOnline = "data/activos_mapa.json";
+const urlActivosGitHub = "https://raw.githubusercontent.com/despachobt/ubicaciondesuministros/main/data/activos_mapa.json";
+let cargandoCorteActivos = false;
+let fechaCorteActivos = null;
 
 const cruceTodosInput = document.getElementById("cruceTodosInput");
 const cruceCargaConjunta = document.getElementById("cruceCargaConjunta");
@@ -2594,6 +2648,7 @@ function formatearFechaHoraJson(valor) {
   const fecha = valor instanceof Date ? valor : new Date(valor);
   if (isNaN(fecha.getTime())) return limpiarTextoExcel(valor);
   return fecha.toLocaleString("es-PE", {
+    timeZone: "America/Lima",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -2823,6 +2878,7 @@ async function cargarAtencionesActivasDesdeExcel(archivo) {
       map.addLayer(capaAtencionesActivas);
       atencionesActivasVisible = true;
     }
+    sincronizarControlActivosMapa();
 
     if (capaAtencionesActivas.getLayers().length > 0) {
       map.fitBounds(capaAtencionesActivas.getBounds().pad(0.15));
@@ -2855,8 +2911,14 @@ function dibujarAtencionesActivas() {
   });
 }
 
+function sincronizarControlActivosMapa() {
+  btnActivosMapa.disabled = !atencionesActivasVisible && !atencionesActivasData.length;
+  btnActivosMapa.textContent = atencionesActivasVisible ? "Ocultar activos" : "Mostrar activos";
+  btnActivosMapa.setAttribute("aria-pressed", String(atencionesActivasVisible));
+}
+
 function alternarAtencionesActivas() {
-  if (atencionesActivasData.length === 0) {
+  if (!atencionesActivasVisible && atencionesActivasData.length === 0) {
     if (inputActivosExcel) inputActivosExcel.click();
     else alert("Aun no hay activos cargados. Genera el cruce o publica data/activos_mapa.json.");
     return;
@@ -2871,6 +2933,7 @@ function alternarAtencionesActivas() {
     atencionesActivasVisible = false;
     if (btnToggleAtencionesActivas) btnToggleAtencionesActivas.textContent = "👁️ Mostrar activos en mapa";
   }
+  sincronizarControlActivosMapa();
 }
 
 function refrescarListaAtencionesActivas() {
@@ -3590,7 +3653,7 @@ function aplicarAtencionesActivasEnMapa(items, origen = "data online", totalOrig
     x.tipoResumen = x.tipoResumen || obtenerTipoResumenAtencion(x.textoBreveOdm, x.objetoTecnico);
     return x;
   }));
-  modoSoloAntiguosActivos = false;
+  if (!opciones.conservarFiltro) modoSoloAntiguosActivos = false;
   actualizarBotonAntiguosActivos();
   nombreArchivoAtencionesActivas = origen;
   dibujarAtencionesActivas();
@@ -3641,7 +3704,8 @@ function aplicarAtencionesActivasEnMapa(items, origen = "data online", totalOrig
     if (btnToggleAtencionesActivas) btnToggleAtencionesActivas.textContent = "👁️ Mostrar activos en mapa";
   }
 
-  if (mostrarEnMapa && capaAtencionesActivas.getLayers().length > 0) {
+  sincronizarControlActivosMapa();
+  if (mostrarEnMapa && opciones.ajustarVista !== false && capaAtencionesActivas.getLayers().length > 0) {
     map.fitBounds(capaAtencionesActivas.getBounds().pad(0.15));
   }
 }
@@ -4365,41 +4429,83 @@ function itemDesdeJsonOnline(x, idx) {
   };
 }
 
-async function cargarActivosOnlineSiExiste() {
+async function leerCorteActivos(url, actualizar) {
+  const destino = new URL(url, document.baseURI);
+  if (actualizar) destino.searchParams.set("corte", String(Date.now()));
+  const controlador = new AbortController();
+  const temporizador = setTimeout(() => controlador.abort(), 7000);
   try {
-    const resp = await fetch("data/activos_mapa.json", { cache: "no-store" });
-    if (!resp.ok) {
-      if (estadoJsonActivosOnline) estadoJsonActivosOnline.textContent = "No hay JSON online publicado todavia.";
-      return;
+    const respuesta = await fetch(destino, { cache: "no-store", signal: controlador.signal });
+    if (!respuesta.ok) throw new Error(`JSON de activos no disponible (HTTP ${respuesta.status}).`);
+    const json = await respuesta.json();
+    const filas = Array.isArray(json) ? json : json?.activos;
+    if (!Array.isArray(filas) || filas.some(fila => !fila || typeof fila !== "object" || Array.isArray(fila))) {
+      throw new Error("El JSON de activos tiene un formato inválido.");
     }
-    const json = await resp.json();
-    const items = Array.isArray(json) ? json.map(itemDesdeJsonOnline) : (json.activos || []).map(itemDesdeJsonOnline);
-    if (!items.length) {
-      if (estadoJsonActivosOnline) estadoJsonActivosOnline.textContent = "JSON online encontrado, pero sin activos.";
-      return;
-    }
-    const ultimaActualizacion = Array.isArray(json)
-      ? resp.headers.get("Last-Modified")
-      : (json.generado || json.actualizado || resp.headers.get("Last-Modified"));
-
-    aplicarAtencionesActivasEnMapa(items, "data/activos_mapa.json", items.length, {
-      mostrarEnMapa: false,
-      actualizacion: ultimaActualizacion
-    });
-    const textoHora = formatearFechaHoraJson(ultimaActualizacion);
-    if (estadoJsonActivosOnline) {
-      estadoJsonActivosOnline.innerHTML = `JSON online listo: <b>${items.length}</b> activos${textoHora ? `<br>Ultima actualizacion: <b>${escapeHtml(textoHora)}</b>` : ""}`;
-    }
-    estadoCruce(`🌐 Activos online listos: ${items.length}. Presiona "Mostrar activos en mapa" para verlos.`, "ok");
-    if (btnExportarActivosJsonRepo) btnExportarActivosJsonRepo.style.display = "block";
-  } catch (err) {
-    if (estadoJsonActivosOnline) estadoJsonActivosOnline.textContent = "No se pudo leer data/activos_mapa.json.";
-    console.log("No hay activos online o no se pudo leer data/activos_mapa.json", err);
+    const fecha = [json.generado, json.actualizado, respuesta.headers.get("Last-Modified")]
+      .filter(Boolean).map(valor => new Date(valor)).find(valor => Number.isFinite(valor.getTime()));
+    return { filas, fecha };
+  } finally {
+    clearTimeout(temporizador);
   }
 }
 
-// Si publicas data/activos_mapa.json en GitHub Pages, el mapa lo lee al abrir,
-// pero no muestra los marcadores hasta que uses el boton del panel.
+async function obtenerCorteActivos(actualizar) {
+  if (location.protocol === "file:") return leerCorteActivos(urlActivosGitHub, actualizar);
+  if (actualizar) {
+    try {
+      return await leerCorteActivos(urlActivosGitHub, true);
+    } catch (error) {
+      console.info("Se consultará la copia de GitHub Pages.", error);
+    }
+  }
+  return leerCorteActivos(rutaActivosOnline, actualizar);
+}
+
+async function cargarActivosOnlineSiExiste(actualizar = false) {
+  if (cargandoCorteActivos) return;
+  cargandoCorteActivos = true;
+  btnActualizarCorteMapa.disabled = true;
+  estadoCorteActivosMapa.textContent = "Consultando…";
+  try {
+    const { filas, fecha } = await obtenerCorteActivos(actualizar);
+    if (fecha && fechaCorteActivos && (fecha < fechaCorteActivos ||
+        (+fecha === +fechaCorteActivos && nombreArchivoAtencionesActivas === rutaActivosOnline))) {
+      estadoCorteActivosMapa.textContent = "Mismo corte";
+      return;
+    }
+    aplicarAtencionesActivasEnMapa(filas.map(itemDesdeJsonOnline), rutaActivosOnline, filas.length, {
+      mostrarEnMapa: atencionesActivasVisible,
+      ajustarVista: false,
+      conservarFiltro: actualizar,
+      actualizacion: fecha
+    });
+    fechaCorteActivos = fecha || null;
+    const textoHora = formatearFechaHoraJson(fecha);
+    fechaCorteActivosMapa.textContent = textoHora || "Fecha no informada";
+    if (fecha) fechaCorteActivosMapa.dateTime = fecha.toISOString();
+    else fechaCorteActivosMapa.removeAttribute("datetime");
+    const total = atencionesActivasData.length;
+    estadoCorteActivosMapa.textContent = actualizar && total ? `Actualizado · ${total}` : `${total} activos`;
+    if (estadoJsonActivosOnline) {
+      estadoJsonActivosOnline.innerHTML = `JSON online listo: <b>${total}</b> activos${textoHora ? `<br>Última actualización: <b>${escapeHtml(textoHora)}</b>` : ""}`;
+    }
+    estadoCruce(`🌐 Activos online listos: ${total}.`, "ok");
+    if (btnExportarActivosJsonRepo && total) btnExportarActivosJsonRepo.style.display = "block";
+  } catch (err) {
+    estadoCorteActivosMapa.textContent = fechaCorteActivos ? "Se conserva el corte" : "Consulta fallida";
+    if (estadoJsonActivosOnline) estadoJsonActivosOnline.textContent = "No se pudo consultar el corte de GitHub.";
+    console.log("No hay activos online o no se pudo leer data/activos_mapa.json", err);
+  } finally {
+    cargandoCorteActivos = false;
+    btnActualizarCorteMapa.disabled = false;
+  }
+}
+
+L.DomEvent.disableClickPropagation(controlActivosMapa);
+L.DomEvent.disableScrollPropagation(controlActivosMapa);
+btnActivosMapa.addEventListener("click", alternarAtencionesActivas);
+btnActualizarCorteMapa.addEventListener("click", () => cargarActivosOnlineSiExiste(true));
 cargarActivosOnlineSiExiste();
 
 
